@@ -38,9 +38,10 @@ Fork this repository to package any Windows `.exe` as a portable AppImage. The c
 1. **Use this template** to create a new repository.
 2. **Edit `make-appimage.sh`** — set `APPNAME`, `VERSION`, and `MAIN_EXE` at the top.
 3. **Choose a payload strategy** (see below) — uncomment one of the examples in `make-appimage.sh` or set `INSTALL_URL` + `RUN_EXE`.
-4. **Provide assets:**
-   - `APPNAME.desktop` — desktop entry template (already provided, edit as needed)
-   - `APPNAME.svg` or `APPNAME.png` — application icon
+4. **Provide assets under `AppDir/`:**
+   - `AppDir/APPNAME.desktop` — desktop entry template
+   - `AppDir/APPNAME.svg` or `AppDir/APPNAME.png` — application icon
+   - `AppDir/bin/APPNAME.hook` / `AppDir/bin/APPNAME` — hook + thin launcher (already provided)
 5. **Push** — the included GitHub Actions workflow builds and releases automatically.
 
 > **Tip:** Start with [Build-Time Extraction](#build-time-extraction-default) — it's the simplest and most reliable path.
@@ -54,9 +55,9 @@ Fork this repository to package any Windows `.exe` as a portable AppImage. The c
 | `make-appimage.sh` | **Main build script.** App config, payload examples, patches hook/launcher, deploys zenity, produces the AppImage (does **not** bundle Wine). |
 | `get-dependencies.sh` | **CI dependency installer.** `7zip`, `unzip`, `zenity-rs-bin` — no Wine in CI. |
 | `AppDir/bin/00-get-wine-appimage.hook` | **Shared Wine resolver.** Finds/downloads wine-AppImage, writes `.target`, installs tool wrappers under `$DATADIR/wine-appimage/bin/`. Do not remove. |
-| `APPNAME.hook` | **Runtime hook template.** Prefix init, winetricks, runtime install, AppData redirect, path translation, desktop install/remove. |
-| `APPNAME` | **Thin launcher.** Finds the `.exe` and `exec $WINELOADER …`. |
-| `APPNAME.desktop` | **Desktop entry template.** Patched with name, version, categories, etc. |
+| `AppDir/bin/APPNAME.hook` | **Runtime hook template.** Prefix init, winetricks, runtime install, AppData redirect, path translation, desktop install/remove. |
+| `AppDir/bin/APPNAME` | **Thin launcher.** Finds the `.exe` and `exec $WINELOADER …`. |
+| `AppDir/APPNAME.desktop` | **Desktop entry template.** Patched with name, version, categories, etc. |
 | `.github/workflows/` | **GitHub Actions CI.** Build + release with zsync. |
 
 ---
@@ -77,7 +78,6 @@ All user-facing settings are at the top of `make-appimage.sh`. **Do not hand-edi
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `ICON` | Icon filename (`.svg` or `.png`). | `${APPNAME}.svg` |
 | `INSTALL_URL` | Runtime install source — URL or local path. See [Payload Strategies](#payload-strategies). | *(empty)* |
 | `RUN_EXE` | Windows-style path to installed exe. Required when `INSTALL_URL` is set. | *(empty)* |
 | `INSTALL_FLAGS` | Space-separated silent flags for runtime `.exe`/`.msi` installers. Empty → built-in defaults. Archives ignore this. | *(empty)* |
@@ -563,7 +563,7 @@ WINEPREFIX="$HOME/.shared-wine-suite" ./MyApp.AppImage
 
 This template does **not** deploy Wine into the AppDir. `make-appimage.sh`:
 
-- Copies `APPNAME.hook`, thin launcher, and desktop/icon into `AppDir`
+- Renames `AppDir/{bin/,}APPNAME*` placeholders to the real `$APPNAME` and patches them in place (desktop/icon already under `AppDir/`; no `DESKTOP`/`ICON` env needed)
 - Keeps `AppDir/bin/00-get-wine-appimage.hook` (do not remove it)
 - Deploys `zenity` for notify/prompts in the get-hook
 - Sets `ANYLINUX_LIB=0` (no anylinux.so — Wine is not in this AppDir)
